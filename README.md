@@ -17,7 +17,7 @@ Edit `decks/special tests exam 1.csv` (or add more CSVs). Columns:
 
 | Column | Description |
 |--------|-------------|
-| `image` | Filename in `src/assets/images/` (e.g. `Lachman_s.jpg`) |
+| `image` | Filename in `src/assets/images/` (e.g. `Lachman_s.jpg`). **Required on every card**, including cards with a video — the build fails without it. |
 | `answer` | Test name and condition, separated by `:` |
 | `alt` | Accessible alt text for the image |
 | `deck` | Deck grouping (e.g. `Knee`, `Shoulder`) |
@@ -87,7 +87,15 @@ The video cache (`videos-cache`) is capped at 100 entries with a 1-year expirati
 **Quick ffmpeg snippet for re-encoding:**
 
 ```bash
-ffmpeg -i input.mov -an -vf "scale='min(400,iw)':-2" -c:v libx264 -profile:v main -crf 26 -preset slow -movflags +faststart output.mp4
+ffmpeg -i input.mov -an -vf "scale='if(gt(iw,ih),min(400,iw),-2)':'if(gt(iw,ih),-2,min(400,ih))',fps=30" -c:v libx264 -profile:v main -pix_fmt yuv420p -crf 26 -preset slow -movflags +faststart output.mp4
+```
+
+This caps the long edge at 400 px for both landscape and portrait clips. Write to a different file than the input: new clips are usually untracked, so overwriting the source loses the original for good.
+
+**Card has a video but no image?** Grab a still from the clip to use as the card image:
+
+```bash
+ffmpeg -ss 1.5 -i "src/assets/videos/Clip.mp4" -frames:v 1 -q:v 2 "src/assets/images/Clip.jpg"
 ```
 
 ## Branding
